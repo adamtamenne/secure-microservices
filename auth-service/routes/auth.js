@@ -10,7 +10,7 @@ const JWT_SECRET = 'supersecret123';
 // Register new user
 router.post('/register', async (req, res) => {
   try {
-    const { username, email, password, role } = req.body;
+    const { username, email, password } = req.body;
 
     const existing = await User.findOne({ email });
     if (existing) {
@@ -21,7 +21,11 @@ router.post('/register', async (req, res) => {
       username,
       email,
       password: md5(password),
-      role: role || 'user',
+      // SECURITY FIX: Mass assignment on registration (CWE-915)
+      // BEFORE: role came from req.body, so anyone could register as admin
+      // by sending {"role": "admin"} in the request.
+      // FIX: Always hardcode 'user'. Role elevation should be an admin action.
+      role: 'user',
     });
 
     await user.save();
