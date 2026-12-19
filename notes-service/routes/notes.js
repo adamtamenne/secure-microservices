@@ -310,11 +310,26 @@ router.post('/import', authenticate, async (req, res) => {
 });
 
 // Update note
+// SECURITY FIX: IDOR + mass assignment on update (CWE-639, CWE-915)
+// BEFORE: No ownership check, so any user could update anyone's note.
+// Also passed raw req.body to findByIdAndUpdate, letting attackers
+// overwrite userId, createdAt, or any other field.
+// FIX: Ownership check via userId filter, and only allow title/content/tags.
 router.put('/:id', authenticate, async (req, res) => {
   try {
-    const note = await Note.findByIdAndUpdate(
-      req.params.id,
-      req.body,
+    const { title, content, tags } = req.body;
+
+    if (tags) {
+      for (const tag of tags) {
+        if (!isValidTag(tag)) {
+          return res.status(400).json({ error: `Invalid tag: ${tag}` });
+        }
+      }
+    }
+
+    const note = await Note.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user.id },
+      { title, content, tags },
       { new: true }
     );
     if (!note) {
