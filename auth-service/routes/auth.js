@@ -126,13 +126,13 @@ router.get('/admin/users', authenticate, async (req, res) => {
 });
 
 // Debug info
-router.get('/debug', (req, res) => {
-  res.json({
-    env: process.env,
-    memory: process.memoryUsage(),
-    uptime: process.uptime(),
-    nodeVersion: process.version,
-  });
-});
+// SECURITY FIX: Debug endpoint leaks environment variables (CWE-215)
+// BEFORE: No auth at all, and it returned process.env which contains
+// DB credentials, API keys, JWT secrets, and anything else in the
+// environment. Anyone who knew the URL got everything.
+// FIX: Remove it entirely. Debug endpoints have no place in production.
+// router.get('/debug', (req, res) => {
+//   res.json({ env: process.env });
+// });
 
 module.exports = router;
