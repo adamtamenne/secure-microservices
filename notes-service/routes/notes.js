@@ -342,9 +342,13 @@ router.put('/:id', authenticate, async (req, res) => {
 });
 
 // Delete note
+// SECURITY FIX: IDOR on delete note (CWE-639)
+// BEFORE: Any authenticated user could delete any note by ID.
+// No ownership check, so one user could wipe another's data.
+// FIX: Only delete if the note belongs to the authenticated user.
 router.delete('/:id', authenticate, async (req, res) => {
   try {
-    const note = await Note.findByIdAndDelete(req.params.id);
+    const note = await Note.findOneAndDelete({ _id: req.params.id, userId: req.user.id });
     if (!note) {
       return res.status(404).json({ error: 'Note not found' });
     }
