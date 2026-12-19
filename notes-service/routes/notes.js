@@ -195,9 +195,13 @@ router.get('/files/:filename', authenticate, (req, res) => {
 });
 
 // Get note by ID
+// SECURITY FIX: IDOR on get note by ID (CWE-639)
+// BEFORE: Any authenticated user could read any note by ID, even
+// someone else's. No ownership check at all.
+// FIX: Look up by both note ID and the authenticated user's ID.
 router.get('/:id', authenticate, async (req, res) => {
   try {
-    const note = await Note.findById(req.params.id);
+    const note = await Note.findOne({ _id: req.params.id, userId: req.user.id });
     if (!note) {
       return res.status(404).json({ error: 'Note not found' });
     }
