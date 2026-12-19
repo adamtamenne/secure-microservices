@@ -41,9 +41,13 @@ function authenticate(req, res, next) {
 }
 
 // List all notes
+// SECURITY FIX: IDOR on list notes (CWE-639)
+// BEFORE: Note.find() with no filter returned EVERY note in the DB.
+// Any logged-in user could read everyone else's notes.
+// FIX: Filter by the authenticated user's ID.
 router.get('/', authenticate, async (req, res) => {
   try {
-    const notes = await Note.find();
+    const notes = await Note.find({ userId: req.user.id });
     res.json(notes);
   } catch (err) {
     res.status(500).json({ error: err.message });
